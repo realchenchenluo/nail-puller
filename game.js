@@ -14,26 +14,9 @@
     flush: { name: "贴地扁钉", note: "钉帽贴地，只留了一道缝。", best: "pry", limit: 43, fit: { pry: 1 } },
     anchor: { name: "膨胀地栓", note: "套筒卡在水泥里，适合短拉多次。", best: "jack", limit: 38, fit: { locking: .47, jack: 1 } },
   };
-  const levels = [
-    { title: "路边旧桩", material: "砂石路面", skin: "gravel", nails: [
-      ["round", .49, .52, 1.2, 154, 58],
-      ["bent", .24, .72, 1.06, 203, 68],
-      ["bolt", .75, .67, 1.08, 246, 80],
-    ] },
-    { title: "补丁街角", material: "修补水泥", skin: "patch", nails: [
-      ["bolt", .47, .49, 1.27, 280, 90],
-      ["flush", .21, .64, 1.12, 242, 82],
-      ["bent", .74, .70, 1.08, 287, 96],
-      ["anchor", .70, .36, .95, 330, 112],
-    ] },
-    { title: "旧巷钉子户", material: "开裂水泥", skin: "cracked", nails: [
-      ["anchor", .48, .52, 1.43, 468, 153, "钉子户", "埋得最深的一颗。留意拉力，分段拔。"],
-      ["bent", .2, .66, 1.06, 335, 109],
-      ["flush", .28, .35, 1.06, 312, 102],
-      ["bolt", .73, .34, 1.03, 369, 116],
-      ["anchor", .77, .72, 1.19, 397, 125],
-    ] },
-  ];
+  const levels = window.NailCampaign;
+  const progressKey = "nail-puller-campaign";
+  const toolOrder = Object.keys(tools);
 
   const get = (id) => document.getElementById(id);
   const stage = get("stage");
@@ -47,7 +30,7 @@
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const range = 27;
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-  const nailHeadHeight = (nail) => (nail.kind === "flush" ? 11 : 24) * nail.size;
+  const nailHeadHeight = (nail) => (nail.exposed ?? (nail.kind === "flush" ? 11 : 24)) * nail.size;
   const formatNumber = (number) => String(number).padStart(2, "0");
 
   function readPreference(key, fallback) {
@@ -66,8 +49,11 @@
     }
   }
 
-  const savedLevels = readPreference("nail-puller-levels", []);
-  const cleared = new Set(Array.isArray(savedLevels) ? savedLevels.filter((number) => Number.isInteger(number) && levels[number]) : []);
+  const savedLevels = readPreference(progressKey, []);
+  const cleared = new Set();
+  for (let index = 0; Array.isArray(savedLevels) && savedLevels.includes(index) && index < levels.length; index += 1) {
+    cleared.add(index);
+  }
   let enabled = readPreference("nail-puller-sound", true) === true;
   let toolId = "pliers";
   let levelIndex = 0;
@@ -107,12 +93,65 @@
     forceMeter.dataset.danger = String(load > 100);
   }
 
-  function updateMatch(nail) {
-    get("tool-match").textContent = nail ? "推荐 " + tools[types[nail.kind].best].name : "";
+  function currentStep(nail) {
+    return nail?.steps?.[nail.stepIndex];
+  }
+
+  function toolFit(nail) {
+    const step = currentStep(nail);
+    return step ? Number(toolId === step.tool) : types[nail.kind].fit[toolId] ?? 0;
+  }
+
+  function describeStep(step) {
+    return tools[step.tool].name + " · " + step.name;
+  }
+
+  function updateGuidance(nail) {
+    const level = levels[levelIndex];
+    const step = currentStep(nail);
+    const recommended = step?.tool ?? (nail && types[nail.kind].best);
+    const match = get("tool-match");
+    match.textContent = recommended ? (step ? "本步使用 " : "推荐 ") + tools[recommended].name : "";
+    get("tool-note").textContent = recommended ? (toolId === recommended ? "已选 " : "换用 ") + tools[recommended].name : "";
+
+    const guide = get("stage-guide");
+    guide.hidden = !nail || (!step && !level.guide);
+    guide.textContent = step ? (nail.stepIndex + 1) + " / " + nail.steps.length + " · " + step.name : level.guide ?? "";
+    for (const [key, button] of toolButtons) {
+      button.disabled = toolOrder.indexOf(key) > levelIndex;
+      button.classList.toggle("is-recommended", key === recommended);
+      button.setAttribute("aria-pressed", String(key === toolId));
+    }
+
+    const list = get("task-steps");
+    list.hidden = !step;
+    list.replaceChildren();
+    if (!step) return;
+    nail.steps.forEach((entry, index) => {
+      const row = document.createElement("li");
+      row.dataset.state = index < nail.stepIndex ? "done" : index === nail.stepIndex ? "current" : "next";
+      const tool = document.createElement("span");
+      tool.className = "step-tool";
+      tool.textContent = tools[entry.tool].name;
+      const name = document.createElement("span");
+      name.className = "step-name";
+      name.textContent = entry.name;
+      const status = document.createElement("span");
+      status.className = "step-status";
+      status.textContent = index < nail.stepIndex ? "✓" : index === nail.stepIndex ? "当前" : "";
+      if (index === nail.stepIndex) row.setAttribute("aria-current", "step");
+      row.append(tool, name, status);
+      list.append(row);
+    });
   }
 
   function gripHint(nail) {
-    const fit = types[nail.kind].fit[toolId] ?? 0;
+    const step = currentStep(nail);
+    const fit = toolFit(nail);
+    if (step) {
+      if (!fit) return "换用" + describeStep(step) + "。";
+      return step.name + (step.action === "rock" ? "。左右来回摇。" : "。向上短拉，进红区前松手。");
+    }
     const recommended = tools[types[nail.kind].best].name;
     if (!fit) return tools[toolId].name + "卡不住这颗钉，换" + recommended + "。";
     if (nail.loose >= 1) return nail.extracted > 0 ? "已保留这段进度。重新夹住，继续短拉。" : "松动到位。短拉一下，进红区前松手。";
@@ -128,7 +167,7 @@
     }
     get("nail-title").textContent = nail?.name ?? "本处已清理";
     get("nail-note").textContent = nail?.note ?? "所有地钉都拔出来了。";
-    updateMatch(nail);
+    updateGuidance(nail);
     updateMeters(nail);
     if (nail) setHint(gripHint(nail));
     requestDraw();
@@ -157,12 +196,11 @@
   }));
 
   function chooseTool(id) {
+    if (toolButtons.get(id).disabled) return;
     stopGrip();
     toolId = id;
-    for (const [key, button] of toolButtons) {
-      button.setAttribute("aria-pressed", String(key === id));
-    }
     const nail = nails[selected];
+    updateGuidance(nail);
     if (nail) setHint(gripHint(nail));
     requestDraw();
   }
@@ -171,6 +209,7 @@
     const button = document.createElement("button");
     button.type = "button";
     button.className = "level-button";
+    button.dataset.level = index + 1;
     button.innerHTML = '<span class="swatch ' + level.skin + '"></span><span><span class="level-name">' + level.title +
       '</span><span class="level-note">' + level.material + " · " + level.nails.length +
       ' 颗地钉</span></span><span class="level-state" aria-hidden="true"></span>';
@@ -182,25 +221,31 @@
   });
 
   function updateLevelButtons() {
+    get("campaign-progress").textContent = cleared.size + " / " + levels.length + " 已完成";
     levelButtons.forEach((button, index) => {
+      const unlocked = index <= cleared.size;
+      button.disabled = !unlocked;
       button.setAttribute("aria-current", String(index === levelIndex));
-      button.querySelector(".level-state").textContent = cleared.has(index) ? "✓" : index === levelIndex ? "●" : "";
-      button.setAttribute("aria-label", levels[index].title + (cleared.has(index) ? "，已清理" : ""));
+      button.querySelector(".level-state").textContent = cleared.has(index) ? "✓" : unlocked ? "→" : "🔒";
+      button.setAttribute("aria-label", levels[index].title + (cleared.has(index) ? "，已清理" : unlocked ? "" : "，未解锁"));
     });
   }
 
   function startLevel(index) {
+    if (index > cleared.size) return;
     clearTimeout(finishTimer);
-    stopGrip();
+    stopGrip(false);
     levelIndex = index;
     removed = 0;
     particles = [];
     flying = [];
     const level = levels[index];
+    toolId = level.tool;
     stage.className = "stage " + level.skin;
     get("result").hidden = true;
     get("level-number").textContent = formatNumber(index + 1) + " / " + formatNumber(levels.length);
     get("level-title").textContent = level.title;
+    get("level-objective").textContent = level.objective;
     get("removed").textContent = "0";
     get("total").textContent = level.nails.length;
     targets.replaceChildren();
@@ -210,6 +255,7 @@
         kind, px, py, size, resistance, depth,
         name: name ?? types[kind].name,
         note: note ?? types[kind].note,
+        steps: level.steps, stepIndex: 0, exposed: level.steps ? 10 : undefined,
         x: 0, y: 0, loose: 0, extracted: 0, lift: 0, lean: 0, pulled: false,
       };
       const target = document.createElement("button");
@@ -274,7 +320,7 @@
         lift: nail.depth + age * (290 - age * 288), alpha: Math.min(1, (0.46 - age) * 6) };
     });
     const grip = gesture ? { angle: gesture.rock / range * .28, tension: Math.min(1, gesture.force), fault: gesture.fault } : null;
-    const tool = { id: toolId, blocked: !(nails[selected] && types[nails[selected].kind].fit[toolId]) };
+    const tool = { id: toolId, blocked: !nails[selected] || !toolFit(nails[selected]) };
     scene.draw({ nails: [...nails, ...airborne], selected, grip, tool, particles: debris });
     if (moving) requestDraw();
   }
@@ -293,7 +339,8 @@
     if (!nail || nail.pulled || gesture) return;
     selectNail(index);
     const type = types[nail.kind];
-    const fit = type.fit[toolId];
+    const step = currentStep(nail);
+    const fit = toolFit(nail);
     if (!fit) {
       sound.unlock();
       sound.slip(toolId);
@@ -302,45 +349,77 @@
     const tool = tools[toolId];
     gesture = { id: pointer?.pointerId, source: pointer?.currentTarget, baseX: pointer?.clientX ?? 0,
       baseY: pointer?.clientY ?? 0, startExtraction: nail.extracted, rock: 0,
-      limit: (type.limit + tool.reach - levelIndex * 3) * (.72 + fit * .28), fit,
+      limit: step?.limit ?? (type.limit + tool.reach - levelIndex * 2) * (.72 + fit * .28), fit,
       force: 0, lift: nail.extracted, keyPull: 0, fault: null, dust: 0 };
     if (pointer) gesture.source.setPointerCapture(gesture.id);
     stage.classList.add("gripping");
     sound.unlock();
     sound.grip(toolId);
-    setHint(nail.loose >= 1 ? "向上短拉，拉力进红区前松手。" : "夹住了，左右来回摇。");
+    setHint(gripHint(nail));
     requestDraw();
   }
 
-  function stopGrip() {
+  function stopGrip(commitStep = true) {
     if (!gesture) return;
-    const { source, id, fault } = gesture;
+    const { source, id, fault, startExtraction } = gesture;
     gesture = null;
     if (source?.hasPointerCapture(id)) source.releasePointerCapture(id);
     stage.classList.remove("gripping");
     updateForce(0);
     const nail = nails[selected];
+    const step = currentStep(nail);
+    if (step?.action === "pull") {
+      if (!commitStep) {
+        nail.extracted = startExtraction;
+        updateMeters(nail);
+      } else if (!fault && nail.extracted >= step.target) {
+        advanceStep(nail);
+        return;
+      }
+    }
     if (nail && !nail.pulled && !fault) setHint(gripHint(nail));
     requestDraw();
+  }
+
+  function advanceStep(nail) {
+    nail.stepIndex += 1;
+    const next = currentStep(nail);
+    if (!next) {
+      finishNail();
+      return;
+    }
+    if (next.action === "rock") nail.loose = 0;
+    scatter(nail, 9, 1.05);
+    sound.creak(.9, toolId);
+    selectNail(selected);
+    setHint("这步完成。换用" + describeStep(next) + "。");
   }
 
   function workNail(rock, pull) {
     if (gesture.fault) return;
     const nail = nails[selected];
     const tool = tools[toolId];
+    const step = currentStep(nail);
     const sway = Math.abs(rock - gesture.rock);
     const now = performance.now();
     gesture.rock = rock;
-    if (sway > 0 && nail.loose < 1) {
-      nail.loose = Math.min(1, nail.loose + sway * tool.rock * gesture.fit / nail.resistance);
+    if (step?.action !== "pull" && sway > 0 && nail.loose < 1) {
+      const resistance = step?.resistance ?? nail.resistance;
+      nail.loose = Math.min(1, nail.loose + sway * tool.rock * gesture.fit / resistance);
       if (now - gesture.dust > 90 && sway > .5) {
         scatter(nail, 2, .53);
         sound.creak(.25 + nail.loose * .65, toolId);
         gesture.dust = now;
       }
+      if (step && nail.loose >= 1) {
+        stopGrip(false);
+        advanceStep(nail);
+        return;
+      }
     }
 
-    if (nail.loose >= 1) {
+    const readyToPull = step ? step.action === "pull" : nail.loose >= 1;
+    if (readyToPull) {
       gesture.force = pull / gesture.limit;
       if (gesture.force > 1) {
         gesture.fault = "jam";
@@ -350,19 +429,21 @@
         setHint("拉过头，卡住了！松手后再短拉。");
       } else {
         const lift = Math.max(0, pull - 3) * tool.lift * (.54 + gesture.fit * .46);
-        nail.extracted = Math.min(nail.depth, Math.max(nail.extracted, gesture.startExtraction + lift));
+        const target = step?.target ?? nail.depth;
+        nail.extracted = Math.min(target, Math.max(nail.extracted, gesture.startExtraction + lift));
         gesture.lift = nail.extracted;
-        if (nail.extracted >= nail.depth) {
+        if (!step && nail.extracted >= nail.depth) {
           finishNail();
           return;
         }
-        setHint(gesture.force >= .72 ? "拉力快到红区了，松手保留这段进度。" :
+        setHint(step && nail.extracted >= target ? "高度到了，松手完成这一步。" :
+          gesture.force >= .72 ? "拉力快到红区了，松手保留这段进度。" :
           lift > 0 ? "钉子在往上走，留意拉力。" : "松动到位，向上短拉。");
       }
     } else {
       const slipLimit = 28 + 15 * nail.loose;
       gesture.force = pull / slipLimit;
-      gesture.lift = pull * (.03 + nail.loose * .11);
+      gesture.lift = nail.extracted + pull * (.03 + nail.loose * .11);
       if (gesture.force > 1) {
         gesture.fault = "slip";
         sound.slip(toolId);
@@ -401,14 +482,14 @@
     }
 
     cleared.add(levelIndex);
-    savePreference("nail-puller-levels", [...cleared]);
+    savePreference(progressKey, [...cleared]);
     updateLevelButtons();
     setHint("这片路面已经清理完成。");
     finishTimer = setTimeout(() => {
       const allCleared = cleared.size === levels.length;
-      get("result-title").textContent = allCleared ? "所有地点都清理完了" : "这一片清干净了";
+      get("result-title").textContent = allCleared ? "五处地点全部清理完成" : "清理完成";
       get("result-detail").textContent = "拔出 " + removed + " 颗地钉 · 已清理 " + cleared.size + " / " + levels.length + " 处";
-      get("next").textContent = allCleared ? "再玩一次 ↻" : "下一处 →";
+      get("next").textContent = allCleared ? "回到第一关 ↻" : "前往" + levels[Math.min(cleared.size, levels.length - 1)].title + " →";
       get("result").hidden = false;
       if (focusWasOnNail) get("next").focus({ preventScroll: true });
       sound.win();
@@ -434,7 +515,7 @@
   });
   for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
     targets.addEventListener(eventName, (event) => {
-      if (gesture && gesture.id === event.pointerId) stopGrip();
+      if (gesture && gesture.id === event.pointerId) stopGrip(eventName === "pointerup");
     });
   }
   targets.addEventListener("keydown", (event) => {
@@ -449,7 +530,7 @@
     if (!gesture) return;
     if (event.key === "ArrowUp") {
       gesture.keyPull += Math.min(13, gesture.limit / 4);
-      workNail(gesture.rock * .68, gesture.keyPull);
+      workNail(gesture.rock, gesture.keyPull);
     } else {
       workNail(event.key === "ArrowLeft" ? -range : range, gesture.keyPull);
     }
@@ -457,7 +538,7 @@
   targets.addEventListener("focusout", () => {
     if (gesture && gesture.id === undefined) stopGrip();
   });
-  window.addEventListener("blur", stopGrip);
+  window.addEventListener("blur", () => stopGrip(false));
   get("sound").addEventListener("click", () => {
     enabled = !enabled;
     updateSound();
@@ -473,6 +554,5 @@
   new ResizeObserver(requestDraw).observe(stage);
   window.addEventListener("resize", requestDraw);
   updateSound();
-  chooseTool(toolId);
-  startLevel(0);
+  startLevel(cleared.size === levels.length ? levels.length - 1 : cleared.size);
 })();

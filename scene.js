@@ -38,7 +38,7 @@
     const model = NAIL_MODELS[nail.kind] ?? NAIL_MODELS.round;
     return {
       x: nail.x + nail.lean,
-      y: nail.y - model.exposed * nail.size - nail.lift,
+      y: nail.y - (nail.exposed ?? model.exposed) * nail.size - nail.lift,
     };
   }
 

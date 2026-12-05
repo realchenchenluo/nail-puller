@@ -3,22 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171613">
-  <meta name="description" content="夹住地钉，左右摇松，再往上一提。一个用鼠标或手指玩的解压网页游戏。">
+  <meta name="theme-color" content="#17191a">
+  <meta name="description" content="用四件工具清理五处路面。夹住、撬起、摇松，再一点一点拔出难缠的地钉。">
   <title>拔钉记 · 拔钉解压小游戏</title>
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer src="tools-art.js?v=2"></script>
-  <script defer src="scene.js?v=2"></script>
-  <script defer src="sound.js?v=2"></script>
-  <script defer src="game.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="tools-art.js?v=3"></script>
+  <script defer src="scene.js?v=3"></script>
+  <script defer src="sound.js?v=3"></script>
+  <script defer src="campaign.js?v=3"></script>
+  <script defer src="game.js?v=3"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="./" aria-label="拔钉记首页"><span class="brand-icon" aria-hidden="true"><i></i></span> 拔钉记</a>
+      <a class="brand" href="./" aria-label="拔钉记首页">
+        <span class="brand-icon" aria-hidden="true"><i></i></span>
+        <span>拔钉记</span>
+      </a>
       <div class="header-actions">
-        <button class="quiet-button" type="button" id="sound" aria-pressed="true"><span class="sound-icon" aria-hidden="true">◖))</span><span id="sound-label">音效开</span></button>
-        <button class="quiet-button" type="button" id="restart"><span class="action-icon" aria-hidden="true">↻</span>重开</button>
+        <button class="quiet-button" type="button" id="sound" aria-pressed="true">
+          <span class="sound-icon" aria-hidden="true"></span><span id="sound-label">音效开</span>
+        </button>
+        <button class="quiet-button" type="button" id="restart">
+          <span class="action-icon" aria-hidden="true">↻</span>重开本关
+        </button>
       </div>
     </div>
   </header>
@@ -26,16 +34,21 @@
     <div class="layout">
       <section class="play" aria-labelledby="level-title">
         <div class="scene-heading">
-          <div>
-            <p class="eyebrow"><span aria-hidden="true"></span> 路面清理 <b id="level-number">01 / 03</b></p>
+          <div class="scene-title">
+            <p class="eyebrow">关卡 <b id="level-number">01 / 05</b></p>
             <h1 id="level-title">路边旧桩</h1>
+            <p id="level-objective" class="objective"></p>
           </div>
-          <div class="count"><strong id="removed">0</strong><span> / <b id="total">3</b></span><small>已拔地钉</small></div>
+          <div class="count" aria-label="本关已拔地钉">
+            <span><strong id="removed">0</strong> / <b id="total">1</b></span>
+            <small>已拔地钉</small>
+          </div>
         </div>
         <div class="workbench">
           <div class="stage gravel" id="stage" aria-label="拔钉场景">
             <canvas id="surface" aria-hidden="true"></canvas>
             <div class="targets" id="targets"></div>
+            <p id="stage-guide" class="stage-guide" hidden></p>
             <div id="result" class="result" hidden>
               <span class="checkmark" aria-hidden="true">✓</span>
               <h2 id="result-title">这一片清干净了</h2>
@@ -53,16 +66,20 @@
           </div>
         </div>
         <section class="toolbox" aria-labelledby="tools-title">
-          <h2 class="panel-label" id="tools-title">工具台</h2>
+          <div class="toolbox-heading">
+            <h2 class="panel-label" id="tools-title">工具托盘</h2>
+            <p id="tool-note"></p>
+          </div>
           <div class="tool-list" id="tool-list"></div>
         </section>
       </section>
-      <aside class="sidebar" aria-label="拔钉状态和地点">
+      <aside class="sidebar" aria-label="拔钉状态和关卡路线">
         <section class="panel inspection" aria-labelledby="nail-title">
           <p class="panel-label"><span class="crosshair" aria-hidden="true"></span> 当前地钉</p>
           <h2 id="nail-title">圆头锈钉</h2>
-          <p class="nail-note" id="nail-note">钉得不深，先练练手。</p>
+          <p class="nail-note" id="nail-note"></p>
           <p class="tool-match" id="tool-match"></p>
+          <ol id="task-steps" class="task-steps" aria-label="当前地钉的工序" hidden></ol>
           <div class="meters">
             <div class="meter">
               <label for="looseness">松动程度 <output id="looseness-value">0%</output></label>
@@ -75,10 +92,15 @@
           </div>
         </section>
         <section class="panel levels" aria-labelledby="level-list-title">
-          <h2 class="panel-label" id="level-list-title">清理地点</h2>
+          <div class="panel-heading">
+            <h2 class="panel-label" id="level-list-title">关卡路线</h2>
+            <p id="campaign-progress" class="campaign-progress">完成 0 / 5</p>
+          </div>
           <div id="level-list"></div>
         </section>
-        <p class="keyboard-help"><span aria-hidden="true">⌨</span> <kbd>Tab</kbd> 选钉 <kbd>←</kbd><kbd>→</kbd> 摇松 <kbd>↑</kbd> 上拔 <kbd>↓</kbd> 松手</p>
+        <p class="keyboard-help">
+          <span aria-hidden="true">⌨</span> <kbd>Tab</kbd> 选钉 <kbd>←</kbd><kbd>→</kbd> 摇松 <kbd>↑</kbd> 上拔 <kbd>↓</kbd> 松手
+        </p>
       </aside>
     </div>
   </main>
