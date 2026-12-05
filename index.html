@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171613">
+  <meta name="description" content="夹住地钉，左右摇松，再往上一提。一个用鼠标或手指玩的解压网页游戏。">
+  <title>拔钉记 · 拔钉解压小游戏</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="scene.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="拔钉记首页"><span class="brand-icon" aria-hidden="true"><i></i></span> 拔钉记</a>
+      <div class="header-actions">
+        <button class="quiet-button" type="button" id="sound" aria-pressed="true"><span class="sound-icon" aria-hidden="true">◖))</span><span id="sound-label">音效开</span></button>
+        <button class="quiet-button" type="button" id="restart"><span class="action-icon" aria-hidden="true">↻</span>重开</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="layout">
+      <section class="play" aria-labelledby="level-title">
+        <div class="scene-heading">
+          <div>
+            <p class="eyebrow"><span aria-hidden="true"></span> 路面清理 <b id="level-number">01 / 03</b></p>
+            <h1 id="level-title">路边旧桩</h1>
+          </div>
+          <div class="count"><strong id="removed">0</strong><span> / <b id="total">3</b></span><small>已拔地钉</small></div>
+        </div>
+        <div class="workbench">
+          <div class="stage gravel" id="stage" aria-label="拔钉场景">
+            <canvas id="surface" aria-hidden="true"></canvas>
+            <div class="targets" id="targets"></div>
+            <div id="result" class="result" hidden>
+              <span class="checkmark" aria-hidden="true">✓</span>
+              <h2 id="result-title">这一片清干净了</h2>
+              <p id="result-detail"></p>
+              <button class="primary-button" id="next" type="button">下一处 <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+          <div class="feedback">
+            <span class="feedback-dot" aria-hidden="true"></span>
+            <p id="hint" role="status">按住有标记的钉头，试着左右摇动。</p>
+          </div>
+        </div>
+        <div class="controls">
+          <span>按住钉头</span><span aria-hidden="true">→</span><span>左右摇松</span><span aria-hidden="true">→</span><span>向上拔出</span>
+        </div>
+      </section>
+      <aside class="sidebar" aria-label="拔钉状态和地点">
+        <section class="panel inspection" aria-labelledby="nail-title">
+          <p class="panel-label"><span class="crosshair" aria-hidden="true"></span> 当前地钉</p>
+          <h2 id="nail-title">圆头锈钉</h2>
+          <p class="nail-note" id="nail-note">钉得不深，先练练手。</p>
+          <div class="meters">
+            <div class="meter">
+              <label for="looseness">松动程度 <output id="looseness-value">0%</output></label>
+              <progress id="looseness" max="100" value="0"></progress>
+            </div>
+            <div class="meter effort">
+              <label for="tension">拔出进度 <output id="tension-value">0%</output></label>
+              <progress id="tension" max="100" value="0"></progress>
+            </div>
+          </div>
+        </section>
+        <section class="panel levels" aria-labelledby="level-list-title">
+          <h2 class="panel-label" id="level-list-title">清理地点</h2>
+          <div id="level-list"></div>
+        </section>
+        <p class="keyboard-help"><span aria-hidden="true">⌨</span> 键盘 <kbd>Tab</kbd> 选钉 <kbd>←</kbd><kbd>→</kbd> 摇松 <kbd>↑</kbd> 上拔</p>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
