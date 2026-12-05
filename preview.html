@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>全通存档 · 拔钉记</title>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script defer src="campaign.js?v=5"></script>
+  <script defer src="saves.js?v=preview"></script>
+</head>
+<body>
+  <main class="shell">
+    <h1>全通体验</h1>
+    <p>使用独立玩家存档，试玩全部 15 关。</p>
+    <button type="button" class="primary-button" id="start-preview">载入全通存档</button>
+    <p role="status" id="preview-status"></p>
+  </main>
+  <script>
+    document.getElementById("start-preview").addEventListener("click", () => {
+      if (window.NailCampaign && window.NailSaves?.preparePreview(window.NailCampaign.length)) {
+        window.location.replace("./?v=5");
+      } else {
+        document.getElementById("preview-status").textContent = "未能载入存档，请刷新页面后重试。";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -92,8 +92,18 @@
       (id === defaultPlayer.id && (key === legacyProgress || key === legacySound));
   }
 
+  function preparePreview(count) {
+    const id = "preview";
+    for (let level = 0; level < count; level += 1) {
+      if (!write(progressKey(id, level), true)) return false;
+    }
+    if (!playerById(id) && !write(namesPrefix + id, "全通体验")) return false;
+    activate(id);
+    return initialPlayer().id === id;
+  }
+
   window.NailSaves = {
-    initialPlayer, list, create, activate, clearedLevels, getSound, affectsPlayer,
+    initialPlayer, list, create, activate, clearedLevels, getSound, affectsPlayer, preparePreview,
     markCleared: (id, level) => write(progressKey(id, level), true),
     setSound: (id, enabled) => write(soundKey(id), enabled),
   };
