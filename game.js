@@ -16,14 +16,21 @@
     bolt: { name: "六角地栓", note: "粗螺纹咬得紧，松手再分段拔。", best: "locking", limit: 46, fit: { pliers: .48, locking: 1, pry: .42, jack: .93 } },
     flush: { name: "贴地扁钉", note: "钉帽贴地，只留了一道缝。", best: "pry", limit: 43, fit: { pry: 1 } },
     anchor: { name: "膨胀地栓", note: "套筒卡在水泥里，适合短拉多次。", best: "jack", limit: 38, fit: { locking: .47, jack: 1 } },
+    square: { name: "方锻钉", best: "locking", limit: 45 },
+    ring: { name: "拉环销", best: "slide", limit: 43 },
+    rivet: { name: "闷铆钉", best: "slide", limit: 41 },
+    stud: { name: "断头螺柱", best: "extractor", limit: 42 },
+    barbed: { name: "倒刺钉", best: "pliers", limit: 46 },
+    sleeved: { name: "分瓣套筒锚栓", best: "hydraulic", limit: 37 },
   };
   const levels = window.NailCampaign;
   const trainingCount = 5;
-  const progressKey = "nail-puller-campaign";
+  const saves = window.NailSaves;
   const toolOrder = Object.keys(tools);
 
   const get = (id) => document.getElementById(id);
   const stage = get("stage");
+  const playerDialog = get("player-dialog");
   const targets = get("targets");
   const hint = get("hint");
   const forceMeter = get("force");
@@ -34,31 +41,12 @@
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const range = 27;
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-  const nailHeadHeight = (nail) => (nail.exposed ?? (nail.kind === "flush" ? 11 : 24)) * nail.size;
+  const nailHeadHeight = window.NailScene.headHeight;
   const formatNumber = (number) => String(number).padStart(2, "0");
 
-  function readPreference(key, fallback) {
-    try {
-      return JSON.parse(localStorage.getItem(key)) ?? fallback;
-    } catch {
-      return fallback;
-    }
-  }
-
-  function savePreference(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-      // The game can also run with storage disabled.
-    }
-  }
-
-  const savedLevels = readPreference(progressKey, []);
-  const cleared = new Set();
-  for (let index = 0; Array.isArray(savedLevels) && savedLevels.includes(index) && index < levels.length; index += 1) {
-    cleared.add(index);
-  }
-  let enabled = readPreference("nail-puller-sound", true) === true;
+  let player = saves.initialPlayer();
+  let cleared = new Set(saves.clearedLevels(player.id, levels.length));
+  let enabled = saves.getSound(player.id);
   let toolId = "pliers";
   let levelIndex = 0;
   let nails = [];
@@ -70,6 +58,7 @@
   let frame = 0;
   let previousTime = 0;
   let finishTimer = 0;
+  let finishedLevelSaved = true;
 
   function setHint(message) {
     if (hint.textContent !== message) hint.textContent = message;
@@ -79,6 +68,41 @@
     sound.setEnabled(enabled);
     get("sound").setAttribute("aria-pressed", String(enabled));
     get("sound-label").textContent = enabled ? "音效开" : "音效关";
+  }
+
+  function resumeLevel() {
+    startLevel(Math.min(cleared.size, levels.length - 1));
+  }
+
+  function selectPlayer(nextPlayer) {
+    playerDialog.close();
+    if (nextPlayer.id === player.id) return;
+    player = nextPlayer;
+    saves.activate(player.id);
+    cleared = new Set(saves.clearedLevels(player.id, levels.length));
+    enabled = saves.getSound(player.id);
+    get("player-label").textContent = player.name;
+    updateSound();
+    resumeLevel();
+  }
+
+  function renderPlayers() {
+    const buttons = saves.list().map((entry) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "profile-option";
+      const name = document.createElement("span");
+      name.textContent = entry.name;
+      const detail = document.createElement("small");
+      const count = saves.clearedLevels(entry.id, levels.length).length;
+      const active = entry.id === player.id;
+      button.setAttribute("aria-current", String(active));
+      detail.textContent = (active ? "当前玩家 · " : "") + count + " / " + levels.length + " 关";
+      button.append(name, detail);
+      button.addEventListener("click", () => selectPlayer(entry));
+      return button;
+    });
+    get("player-list").replaceChildren(...buttons);
   }
 
   function updateMeters(nail) {
@@ -110,7 +134,7 @@
 
   function toolFit(nail) {
     const step = currentStep(nail);
-    if (!step) return types[nail.kind].fit[toolId] ?? 0;
+    if (!step) return types[nail.kind].fit?.[toolId] ?? 0;
     return Number(toolId === step.tool && !stepBlocked(step));
   }
 
@@ -621,6 +645,15 @@
     updateGesture(nail);
   }
 
+  function updateResult() {
+    const allCleared = cleared.size === levels.length;
+    const trainingComplete = levelIndex === trainingCount - 1 && cleared.size === trainingCount;
+    get("result-title").textContent = allCleared ? "全部正式关卡完成" : trainingComplete ? "教学完成" : "清理完成";
+    get("result-detail").textContent = "拔出 " + removed + " 颗地钉 · 已清理 " + cleared.size + " / " + levels.length + " 处" +
+      (finishedLevelSaved ? "" : " · 浏览器无法保存进度");
+    get("next").textContent = allCleared ? "回到第一关 ↻" : trainingComplete ? "开始正式闯关 →" : "前往" + levels[cleared.size].title + " →";
+  }
+
   function finishNail() {
     const index = selected;
     const nail = nails[index];
@@ -646,17 +679,13 @@
     }
 
     cleared.add(levelIndex);
-    savePreference(progressKey, [...cleared]);
+    finishedLevelSaved = saves.markCleared(player.id, levelIndex);
     updateLevelButtons();
     setHint("这片路面已经清理完成。");
     finishTimer = setTimeout(() => {
-      const allCleared = cleared.size === levels.length;
-      const trainingComplete = levelIndex === trainingCount - 1 && cleared.size === trainingCount;
-      get("result-title").textContent = allCleared ? "全部正式关卡完成" : trainingComplete ? "教学完成" : "清理完成";
-      get("result-detail").textContent = "拔出 " + removed + " 颗地钉 · 已清理 " + cleared.size + " / " + levels.length + " 处";
-      get("next").textContent = allCleared ? "回到第一关 ↻" : trainingComplete ? "开始正式闯关 →" : "前往" + levels[cleared.size].title + " →";
+      updateResult();
       get("result").hidden = false;
-      if (focusWasOnNail) get("next").focus({ preventScroll: true });
+      if (focusWasOnNail && !playerDialog.open) get("next").focus({ preventScroll: true });
       sound.win();
     }, reducedMotion.matches ? 0 : 460);
   }
@@ -716,10 +745,59 @@
     if (gesture && gesture.id === undefined) stopGrip();
   });
   window.addEventListener("blur", () => stopGrip(false));
+  window.addEventListener("storage", (event) => {
+    if (!saves.affectsPlayer(event.key, player.id)) return;
+    for (const level of saves.clearedLevels(player.id, levels.length)) cleared.add(level);
+    updateLevelButtons();
+    if (!get("result").hidden) updateResult();
+    const savedSound = saves.getSound(player.id);
+    if (savedSound !== enabled) {
+      enabled = savedSound;
+      updateSound();
+    }
+  });
+  const playerName = get("player-name");
+  const playerMessage = get("player-message");
+  function resetPlayerMessage() {
+    playerName.removeAttribute("aria-invalid");
+    playerName.removeAttribute("aria-describedby");
+    playerMessage.textContent = "";
+  }
+  get("player-button").addEventListener("click", () => {
+    stopGrip(false);
+    get("player-form").reset();
+    resetPlayerMessage();
+    renderPlayers();
+    playerDialog.showModal();
+  });
+  get("player-close").addEventListener("click", () => playerDialog.close());
+  playerDialog.addEventListener("close", () => get("player-button").focus({ preventScroll: true }));
+  playerDialog.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") return;
+    const controls = playerDialog.querySelectorAll("button:enabled, input:enabled");
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (event.shiftKey ? document.activeElement !== first : document.activeElement !== last) return;
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  });
+  playerName.addEventListener("input", resetPlayerMessage);
+  get("player-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const result = saves.create(playerName.value);
+    if (result.error) {
+      playerName.setAttribute("aria-invalid", "true");
+      playerName.setAttribute("aria-describedby", "player-message");
+      playerMessage.textContent = result.error;
+      playerName.focus();
+      return;
+    }
+    selectPlayer(result.player);
+  });
   get("sound").addEventListener("click", () => {
     enabled = !enabled;
     updateSound();
-    savePreference("nail-puller-sound", enabled);
+    saves.setSound(player.id, enabled);
   });
   get("restart").addEventListener("click", () => startLevel(levelIndex));
   get("next").addEventListener("click", () => {
@@ -730,6 +808,7 @@
   });
   new ResizeObserver(requestDraw).observe(stage);
   window.addEventListener("resize", requestDraw);
+  get("player-label").textContent = player.name;
   updateSound();
-  startLevel(cleared.size === levels.length ? levels.length - 1 : cleared.size);
+  resumeLevel();
 })();

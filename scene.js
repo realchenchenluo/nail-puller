@@ -31,14 +31,19 @@
     bolt: { exposed: 24, length: 65, radius: 6.2, bend: 0, cap: [12.8, 7, 4.9], hole: 9.3, seed: 52, color: "#8f8272", pitch: 4.5 },
     flush: { exposed: 11, length: 45, radius: 4.6, bend: 0, cap: [15, 6.2, 2.3], hole: 10.3, seed: 89, color: "#a17b55" },
     anchor: { exposed: 24, length: 79, radius: 7.5, bend: 0, cap: [14.3, 7.5, 5.2], hole: 11.8, seed: 36, color: "#a98f6c", pitch: 4.2 },
+    square: { exposed: 24, length: 61, radius: 5.2, bend: 0, cap: [12.3, 7, 4.5], hole: 8.6, seed: 72, color: "#897364" },
+    ring: { exposed: 24, length: 53, radius: 4.9, bend: 0, cap: [12.8, 10.2, 3.3], hole: 8.8, seed: 46, color: "#a58367" },
+    rivet: { exposed: 24, length: 49, radius: 5.7, bend: 0, cap: [14.7, 7.8, 3.7], hole: 8.5, seed: 26, color: "#b09371" },
+    stud: { exposed: 8, length: 56, radius: 7.2, bend: 0, cap: [7.7, 4.8, 1.7], hole: 10.5, seed: 63, color: "#988a76", pitch: 4 },
+    barbed: { exposed: 24, length: 73, radius: 4.7, bend: 0, cap: [11, 5.8, 3.6], hole: 9, seed: 98, color: "#a76d48" },
+    sleeved: { exposed: 24, length: 82, radius: 6.7, bend: 0, cap: [12.7, 6.9, 4.5], hole: 12.2, seed: 54, color: "#a2927d", pitch: 4.4 },
   };
   const capSprites = new Map();
 
   function nailHead(nail) {
-    const model = NAIL_MODELS[nail.kind] ?? NAIL_MODELS.round;
     return {
       x: nail.x + nail.lean,
-      y: nail.y - (nail.exposed ?? model.exposed) * nail.size - nail.lift,
+      y: nail.y - NailScene.headHeight(nail) - nail.lift,
     };
   }
 
@@ -71,7 +76,7 @@
     ctx.scale(size, size);
 
     if (!pulled) {
-      const reach = model.exposed * 0.82 + lift / size * 0.14;
+      const reach = (NailScene.headHeight(nail) * 0.82 + lift * 0.14) / size;
       const cast = ctx.createLinearGradient(0, 0, reach * 1.7, 9);
       cast.addColorStop(0, "#15120ecb");
       cast.addColorStop(0.46, "#211b1565");
@@ -156,7 +161,38 @@
     ctx.restore();
   }
 
+  function drawRingCap(ctx, model) {
+    const [wide, tall] = model.cap;
+    const face = new Path2D();
+    face.ellipse(0, -6.8, wide, tall, -0.2, 0, TAU);
+    ellipse(ctx, 1.5, -4.5, wide, tall, "#392a24", -0.2);
+    fillShape(ctx, face, gradient(ctx, -9, -15, 8, 4, [
+      [0, "#dac09b"], [0.22, "#af8c67"], [0.48, "#946745"], [0.76, "#63452e"], [1, "#3d302a"],
+    ]));
+    paintPatina(ctx, face, [wide, tall], model.seed);
+    ellipse(ctx, -0.4, -6.9, 8, 6.65, "#392a25", -0.2);
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    ellipse(ctx, -0.85, -7.75, 6.85, 5.47, "#000", -0.2);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.ellipse(-0.4, -6.9, 7.75, 6.4, -0.2, 0.25, 2.58);
+    ctx.strokeStyle = "#d7b9959d";
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, -6.8, wide - 0.48, tall - 0.5, -0.2, 3.18, 4.7);
+    ctx.strokeStyle = "#f0d5aca5";
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+  }
+
   function drawCap(ctx, kind, model) {
+    if (kind === "ring") {
+      drawRingCap(ctx, model);
+      return;
+    }
+
     const [wide, tall, thick] = model.cap;
     const faceFill = gradient(ctx, -wide * 0.65, -tall, wide * 0.62, tall, [
       [0, "#f0d8ae"], [0.24, "#c1a583"], [0.42, model.color],
@@ -166,7 +202,7 @@
       [0, "#917052"], [0.31, "#906047"], [0.58, "#523b2d"], [1, "#2b2422"],
     ]);
     const face = new Path2D();
-    const hex = kind === "bolt" || kind === "anchor";
+    const hex = kind === "bolt" || kind === "anchor" || kind === "sleeved";
 
     if (hex) {
       const corners = [
@@ -183,11 +219,48 @@
       stroke(ctx, [lowered(left), lowered(lowerLeft), lowered(lowerRight), lowered(right)], "#241b16", 0.85);
       stroke(ctx, [left, upperLeft, upperRight], "#e5d0b5bf", 1);
       stroke(ctx, [lowerLeft, lowerRight, right], "#af896887", 0.65);
+    } else if (kind === "square") {
+      const left = [-wide, -tall * 0.4];
+      const upperLeft = [-wide * 0.79, -tall];
+      const upperRight = [wide * 0.69, -tall * 0.83];
+      const right = [wide, tall * 0.66];
+      const lowerRight = [wide * 0.73, tall];
+      const lowerLeft = [-wide * 0.75, tall * 0.72];
+      const lower = ([x, y]) => [x, y + thick];
+      fillShape(ctx, polygon([left, lowerLeft, lowerRight, lower(lowerRight), lower(lowerLeft), lower(left)]), metalSide);
+      fillShape(ctx, polygon([lowerRight, right, lower(right), lower(lowerRight)]), "#302925");
+      face.addPath(polygon([left, upperLeft, upperRight, right, lowerRight, lowerLeft]));
+      fillShape(ctx, face, faceFill);
+      stroke(ctx, [left, upperLeft, upperRight], "#ddc8a9b6", 1);
+      stroke(ctx, [lower(lowerLeft), lower(lowerRight), lower(right)], "#281f1b", 0.85);
+    } else if (kind === "stud") {
+      face.addPath(polygon([
+        [-wide, -1], [-6.7, -3.4], [-4.4, -3.05], [-2.2, -tall], [1.1, -4.15],
+        [3.45, -4.3], [6.6, -2.4], [wide, 0.3], [5.9, 2.1], [4.1, 2.4],
+        [2.4, 4.5], [-3.3, 4.4], [-5.3, 2.8], [-7.3, 2.2],
+      ]));
+      ctx.save();
+      ctx.translate(0, thick);
+      fillShape(ctx, face, "#42362c");
+      ctx.restore();
+      fillShape(ctx, face, gradient(ctx, -6, -4.6, 7, 4.3, [
+        [0, "#ded1b4"], [0.31, "#b5a38d"], [0.63, "#9b876e"], [1, "#5f4938"],
+      ]));
+      stroke(ctx, [[-7.45, -1.2], [-6.7, -3.4], [-4.4, -3.05], [-2.2, -tall]], "#e2d0aeaf", 0.72);
     } else {
       ellipse(ctx, 0, thick - 0.15, wide, tall, "#2b211b");
       ellipse(ctx, 0, thick - 0.7, wide, tall, metalSide);
       face.ellipse(0, 0, wide, tall, 0, 0, TAU);
-      fillShape(ctx, face, faceFill);
+      if (kind === "rivet") {
+        const crown = ctx.createRadialGradient(-5.3, -4.2, 0.3, -2.1, -1.6, wide);
+        crown.addColorStop(0, "#dfc6a0");
+        crown.addColorStop(0.41, "#b19471");
+        crown.addColorStop(0.68, "#967354");
+        crown.addColorStop(1, "#5c4435");
+        fillShape(ctx, face, crown);
+      } else {
+        fillShape(ctx, face, faceFill);
+      }
       ctx.beginPath();
       ctx.ellipse(0, 0, wide - 0.4, tall - 0.35, 0, Math.PI * 1.05, Math.PI * 1.68);
       ctx.strokeStyle = "#eed2aeaa";
@@ -210,36 +283,121 @@
       ellipse(ctx, -0.15, -5, 2.5, 1.37, "#1f191a");
       stroke(ctx, [[-5.9, -2.6], [-4.2, -0.95], [-1.3, -0.7], [1.9, -1.13]], "#d5ad818f", 0.72);
     }
+    if (kind === "sleeved") {
+      ellipse(ctx, 0, 0.9, 6.2, 3.45, "#47392f");
+      ellipse(ctx, 0.25, -0.15, 5.1, 2.9, "#20201c");
+      stroke(ctx, [[-4.3, 0.3], [-2.6, 1.35], [1.8, 1.43], [4.1, 0.42]], "#c8ab877d", 0.75);
+    }
+    if (kind === "stud") {
+      ellipse(ctx, 0.3, 0.2, 3.75, 2.25, "#dbc1a284", 0.17);
+      ellipse(ctx, 0, -0.42, 3.35, 2.06, "#4b3830", 0.17);
+      ellipse(ctx, -0.1, -0.52, 2.35, 1.45, "#261d19", 0.17);
+      stroke(ctx, [[-5.7, -0.8], [-4.6, -0.2], [-3.55, -0.15]], "#e9dbc8a8", 0.68);
+    }
+    if (kind === "barbed") {
+      stroke(ctx, [[-4, 1.6], [-0.9, -0.85], [2.5, 1.1]], "#e2b48b89", 0.87);
+      stroke(ctx, [[-4, 0.8], [-0.9, -1.65], [2.5, 0.3]], "#5c3a29ac", 0.81);
+    }
   }
 
   function stampCap(ctx, kind, model) {
     // Cache the fixed microtexture and metal facets at high resolution.
     if (!capSprites.has(kind)) {
       const sprite = document.createElement("canvas");
-      sprite.width = 160;
-      sprite.height = 104;
+      sprite.width = 176;
+      sprite.height = 140;
       const brush = sprite.getContext("2d");
-      brush.setTransform(4, 0, 0, 4, 80, 48);
+      brush.setTransform(4, 0, 0, 4, 88, 80);
       drawCap(brush, kind, model);
       capSprites.set(kind, sprite);
     }
-    ctx.drawImage(capSprites.get(kind), -20, -12, 40, 26);
+    ctx.drawImage(capSprites.get(kind), -22, -20, 44, 35);
+  }
+
+  function drawBarbs(ctx, radius, length) {
+    const metal = gradient(ctx, -radius - 4, 0, radius + 4, 0, [
+      [0, "#e0a36d"], [0.24, "#855634"], [0.65, "#956343"], [1, "#512e21"],
+    ]);
+    for (let row = 26; row + 4 < length; row += 10.5) {
+      for (const side of [-1, 1]) {
+        const root = side * (radius - 0.62);
+        const tip = side * (radius + 4.6);
+        const tooth = polygon([[root, row + 4], [tip, row - 2.1], [tip * 0.88, row - 3.5], [root, row - 1]]);
+        fillShape(ctx, tooth, metal);
+        stroke(ctx, [[tip * 0.88, row - 3.5], [root, row - 1]], "#d0a17d97", 0.65);
+      }
+    }
+  }
+
+  function drawSplitSleeve(ctx, length, airborne) {
+    const end = Math.min(length, 63);
+    if (end < 11) return;
+    const shoulder = 9;
+    const flared = end >= 61;
+    const rim = flared ? 10.2 : 9.2;
+    const shell = gradient(ctx, -11, 0, 11, 0, [
+      [0, "#34312b"], [0.13, "#716452"], [0.28, "#baaa8f"], [0.47, "#897962"],
+      [0.61, "#a1967f"], [0.73, "#86755f"], [1, "#4d3b2e"],
+    ]);
+    const sleeve = polygon([
+      [-8.6, shoulder], [8.6, shoulder], [rim, end - 1.6], [rim - 1.5, end],
+      [-rim + 1.5, end], [-rim, end - 1.9],
+    ]);
+    fillShape(ctx, sleeve, shell);
+    ellipse(ctx, 0, shoulder, 8.6, 2.5, "#99866f");
+    ellipse(ctx, 0, shoulder - 0.46, 6.4, 1.66, "#58443a");
+
+    ctx.save();
+    ctx.clip(sleeve);
+    for (const angle of [-1, 1]) {
+      const groove = angle * 3;
+      const spread = groove + (flared ? angle * 0.82 : 0);
+      stroke(ctx, [[groove - 0.9, shoulder + 4.2], [spread - 0.9, end + 0.7]], "#d8c3a18d", 0.67);
+      stroke(ctx, [[groove, shoulder + 4.3], [spread, end]], "#3e3029e5", 1.35);
+      for (let at = shoulder + 5.8; at < end; at += 5.15) {
+        ellipse(ctx, groove + angle * 2.3 + Math.sin(at * 3) * 0.9, at, 0.92, 0.48, "#bb7c4b98", 0.3);
+      }
+    }
+    const fade = gradient(ctx, 0, end - 5.7, 0, end, [[0, "#2e1e1700"], [1, "#271a16d8"]]);
+    if (!airborne) fillShape(ctx, sleeve, fade);
+    ctx.restore();
+    if (flared) {
+      stroke(ctx, [[-rim + 2.5, end - 0.8], [-4.4, end]], "#c4a58983", 0.8);
+      stroke(ctx, [[-2.2, end - 0.05], [2.3, end - 0.1]], "#bb9e857a", 0.8);
+    }
   }
 
   function drawShaft(ctx, kind, model, length, airborne) {
     const radius = model.radius;
     const turn = (row) => -model.bend * Math.sin(Math.PI * row / length) ** 2;
-    const point = airborne && kind !== "bolt" && kind !== "anchor" ? 9 : 1.3;
+    const point = airborne && !model.pitch && kind !== "ring" && kind !== "rivet" ? 9 : 1.3;
     const shaft = new Path2D();
-    shaft.moveTo(-radius, -1);
-    shaft.bezierCurveTo(-radius - model.bend * 1.37, length * 0.31,
-      -radius - model.bend * 1.37, length * 0.69, -radius * 0.78, length - point);
-    shaft.lineTo(0.1, length);
-    shaft.lineTo(radius * 0.77, length - point);
-    shaft.bezierCurveTo(radius - model.bend * 1.37, length * 0.69,
-      radius - model.bend * 1.37, length * 0.31, radius, -1);
-    shaft.closePath();
+    if (kind === "square") {
+      shaft.addPath(polygon([[-radius, -1], [radius, -1], [radius * 0.74, length - point],
+        [0.2, length], [-radius * 0.78, length - point]]));
+    } else if (kind === "rivet") {
+      const neck = Math.min(13, length * 0.52);
+      shaft.moveTo(-radius * 0.64, 0);
+      shaft.lineTo(-radius * 0.65, neck - 2.6);
+      shaft.quadraticCurveTo(-radius * 0.66, neck - 0.45, -radius, neck + 0.15);
+      shaft.lineTo(-radius * 0.92, length - 2.65);
+      shaft.quadraticCurveTo(-radius * 0.35, length + 0.7, radius * 0.84, length - 1.1);
+      shaft.lineTo(radius, neck + 0.15);
+      shaft.quadraticCurveTo(radius * 0.68, neck - 0.45, radius * 0.65, neck - 2.6);
+      shaft.lineTo(radius * 0.64, 0);
+      shaft.closePath();
+    } else {
+      shaft.moveTo(-radius, -1);
+      shaft.bezierCurveTo(-radius - model.bend * 1.37, length * 0.31,
+        -radius - model.bend * 1.37, length * 0.69, -radius * 0.78, length - point);
+      shaft.lineTo(0.1, length);
+      shaft.lineTo(radius * 0.77, length - point);
+      shaft.bezierCurveTo(radius - model.bend * 1.37, length * 0.69,
+        radius - model.bend * 1.37, length * 0.31, radius, -1);
+      shaft.closePath();
+    }
 
+    if (kind === "barbed") drawBarbs(ctx, radius, length);
     const rim = gradient(ctx, -radius - model.bend * 0.6, 0, radius, 0, [
       [0, "#2f2520"], [0.13, "#7b5037"], [0.24, "#c18c59"],
       [0.41, model.color], [0.57, "#9a6c4a"], [0.72, "#68452f"], [1, "#362a25"],
@@ -247,6 +405,16 @@
     fillShape(ctx, shaft, rim);
     ctx.save();
     ctx.clip(shaft);
+    if (kind === "square") {
+      const facet = polygon([[-1.1, 0], [radius, 0], [radius, length], [-0.5, length]]);
+      fillShape(ctx, facet, "#312c2677");
+      stroke(ctx, [[-1.1, 2.2], [-0.48, length - 0.75]], "#dabb959e", 0.65);
+    }
+    if (kind === "rivet") {
+      const neck = Math.min(13, length * 0.52);
+      stroke(ctx, [[-radius, neck + 0.05], [-2.2, neck + 1.15], [2.8, neck + 1], [radius, neck + 0.01]], "#e4c4a17e", 0.78);
+      if (airborne) stroke(ctx, [[-radius * 0.76, length - 5.4], [0, length - 3.5], [radius * 0.73, length - 4.5]], "#50392c", 1.15);
+    }
     for (let row = 0; row < length; row += 1.8) {
       const center = turn(row);
       const offset = Math.sin(row * 5.6 + model.seed) * (radius - 0.25);
@@ -306,6 +474,7 @@
         ellipse(ctx, -0.1, 26.4, 6.1, 1.91, "#533d2e");
       }
     }
+    if (kind === "sleeved") drawSplitSleeve(ctx, length, airborne);
   }
 
   function drawNail(ctx, nail) {
@@ -314,7 +483,7 @@
     const kind = Object.hasOwn(NAIL_MODELS, nail.kind) ? nail.kind : "round";
     const model = NAIL_MODELS[kind];
     const baseX = airborne ? 0 : -lean / size;
-    const baseY = airborne ? model.length : model.exposed + lift / size;
+    const baseY = airborne ? model.length : (NailScene.headHeight(nail) + lift) / size;
     const bank = Math.atan2(-baseX, baseY);
 
     ctx.save();
@@ -364,6 +533,11 @@
   }
 
   class NailScene {
+    static headHeight(nail) {
+      const model = NAIL_MODELS[nail.kind] ?? NAIL_MODELS.round;
+      return (nail.exposed ?? model.exposed) * nail.size;
+    }
+
     constructor(canvas) {
       this.canvas = canvas;
       this.context = canvas.getContext("2d");

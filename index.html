@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#17191a">
+  <meta name="theme-color" content="#f2ede2">
   <meta name="description" content="五关教学、十关正式挑战，用七种工具拔出难缠的地钉。">
   <title>拔钉记 · 拔钉解压小游戏</title>
-  <link rel="stylesheet" href="style.css?v=4">
-  <script defer src="tools-art.js?v=4"></script>
-  <script defer src="scene.js?v=4"></script>
-  <script defer src="sound.js?v=4"></script>
-  <script defer src="campaign.js?v=4"></script>
-  <script defer src="game.js?v=4"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script defer src="tools-art.js?v=5"></script>
+  <script defer src="scene.js?v=5"></script>
+  <script defer src="sound.js?v=5"></script>
+  <script defer src="campaign.js?v=5"></script>
+  <script defer src="saves.js?v=5"></script>
+  <script defer src="game.js?v=5"></script>
 </head>
 <body>
   <header class="topbar">
@@ -21,11 +22,15 @@
         <span>拔钉记</span>
       </a>
       <div class="header-actions">
+        <button class="quiet-button player-button" type="button" id="player-button"
+          aria-haspopup="dialog" aria-controls="player-dialog" title="切换玩家">
+          <span class="player-icon" aria-hidden="true"></span><span id="player-label">默认玩家</span>
+        </button>
         <button class="quiet-button" type="button" id="sound" aria-pressed="true">
           <span class="sound-icon" aria-hidden="true"></span><span id="sound-label">音效开</span>
         </button>
-        <button class="quiet-button" type="button" id="restart">
-          <span class="action-icon" aria-hidden="true">↻</span>重开本关
+        <button class="quiet-button" type="button" id="restart" aria-label="重开本关">
+          <span class="action-icon" aria-hidden="true">↻</span><span aria-hidden="true">重开<span class="restart-suffix">本关</span></span>
         </button>
       </div>
     </div>
@@ -65,14 +70,14 @@
               <span class="force-track" id="force" role="meter" aria-labelledby="force-label" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0"><i></i></span>
             </div>
           </div>
+          <section class="toolbox" aria-labelledby="tools-title">
+            <div class="toolbox-heading">
+              <h2 class="panel-label" id="tools-title">工具托盘</h2>
+              <p id="tool-note"></p>
+            </div>
+            <div class="tool-list" id="tool-list"></div>
+          </section>
         </div>
-        <section class="toolbox" aria-labelledby="tools-title">
-          <div class="toolbox-heading">
-            <h2 class="panel-label" id="tools-title">工具托盘</h2>
-            <p id="tool-note"></p>
-          </div>
-          <div class="tool-list" id="tool-list"></div>
-        </section>
       </section>
       <aside class="sidebar" aria-label="拔钉状态和关卡路线">
         <section class="panel inspection" aria-labelledby="nail-title">
@@ -114,5 +119,23 @@
       </aside>
     </div>
   </main>
+  <dialog class="player-dialog" id="player-dialog" aria-labelledby="player-title" aria-describedby="player-description">
+    <div class="player-dialog-heading">
+      <div>
+        <h2 id="player-title">玩家存档</h2>
+        <p id="player-description">同一浏览器内，每位玩家有独立存档。</p>
+      </div>
+      <button class="quiet-button player-close" type="button" id="player-close" aria-label="关闭玩家存档" autofocus>×</button>
+    </div>
+    <div class="profile-list" id="player-list"></div>
+    <form class="player-form" id="player-form">
+      <label for="player-name">新玩家昵称</label>
+      <div class="player-form-controls">
+        <input type="text" id="player-name" name="name" required maxlength="18" autocomplete="off" placeholder="最多 18 个字符">
+        <button class="primary-button" type="submit" id="player-create">创建玩家</button>
+      </div>
+      <p id="player-message" role="status"></p>
+    </form>
+  </dialog>
 </body>
 </html>

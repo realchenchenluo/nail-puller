@@ -14,6 +14,6 @@
 - 键盘。按 Tab 选工具或钉头。当前步骤下方会显示方向键操作，Esc 松手。
 - 页面右上方可以开关音效或重开当前地点。
 
-可直接打开 `index.html` 游玩。游戏使用 HTML、CSS、Canvas 和 Web Audio。浏览器会保存新版的解锁进度和音效设置。
+可直接打开 `index.html` 游玩。游戏使用 HTML、CSS、Canvas 和 Web Audio。右上角可创建或切换玩家。每位玩家的关卡解锁进度和音效设置保存在当前浏览器，旧进度会归入默认玩家。
 
 灵感来自抖音「沂蒙守山人 解压视频」的拔钉分享。[参考作品](https://v.douyin.com/qzvPJlWVZgk/)
