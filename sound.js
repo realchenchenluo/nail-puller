@@ -7,6 +7,9 @@
     ["locking", { pitch: 1.34, weight: 1.12, scrape: 0.86, ratchet: [0.038] }],
     ["pry", { pitch: 0.65, weight: 0.83, scrape: 1.55, ratchet: [] }],
     ["jack", { pitch: 0.77, weight: 1.42, scrape: 1.23, ratchet: [0.036, 0.077] }],
+    ["extractor", { pitch: 1.12, weight: 0.91, scrape: 1.26, ratchet: [0.029, 0.054] }],
+    ["slide", { pitch: 0.85, weight: 1.57, scrape: 0.74, ratchet: [0.022] }],
+    ["hydraulic", { pitch: 0.54, weight: 1.35, scrape: 1.83, ratchet: [] }],
   ]);
   let enabled = false;
   let context;
@@ -15,6 +18,7 @@
   let resuming = false;
   let lastCreak = -Infinity;
   let lastJam = -Infinity;
+  let lastAction = -Infinity;
 
   function unlock() {
     if (!enabled) return;
@@ -161,6 +165,37 @@
     grit(at + 0.086, 0.095, 2800 * pitch, 1450 * pitch, 2.2, 0.082);
   }
 
+  function action(tool, intensity = 0.75) {
+    if (!ready()) return;
+    const at = context.currentTime;
+    const force = Math.min(1, Math.max(0, Number(intensity) || 0));
+    if (force === 0 || at - lastAction < 0.065) return;
+    lastAction = at;
+    const level = 0.57 + 0.43 * force;
+
+    if (tool === "extractor") {
+      // The tool's teeth chatter as they turn into the nail.
+      grit(at, 0.118, 1750 + 480 * force, 970, 3.5, 0.14 * level, 0.013);
+      for (const delay of [0, 0.027, 0.056]) {
+        tone(at + delay, 0.046, 1280 + 180 * force, 980, 0.039 * level, "triangle");
+      }
+    } else if (tool === "slide") {
+      // A weight strikes the stop, followed by a short metallic ring.
+      tone(at, 0.128, 164 + 28 * force, 54, 0.26 * level);
+      grit(at, 0.052, 3100, 870, 1.05, 0.26 * level);
+      tone(at + 0.008, 0.19, 1540, 1490, 0.046 * level, "triangle");
+    } else if (tool === "hydraulic") {
+      // A low pressure pulse ends in the check valve's click.
+      grit(at, 0.20, 420, 1250 + 200 * force, 0.92, 0.14 * level, 0.04);
+      tone(at, 0.16, 96, 137, 0.09 * level);
+      grit(at + 0.115, 0.042, 1850, 910, 2.1, 0.13 * level);
+    } else {
+      const { pitch } = tools.get(tool) ?? tools.get("pliers");
+      grit(at, 0.067, 2200 * pitch, 890 * pitch, 1.6, 0.12 * level);
+      tone(at, 0.065, 710 * pitch, 560 * pitch, 0.035 * level, "triangle");
+    }
+  }
+
   function win() {
     if (!ready()) return;
     const at = context.currentTime + 0.27;
@@ -169,5 +204,5 @@
     });
   }
 
-  window.NailSound = { setEnabled, unlock, grip, creak, slip, jam, release, win };
+  window.NailSound = { setEnabled, unlock, grip, creak, slip, jam, release, action, win };
 })();

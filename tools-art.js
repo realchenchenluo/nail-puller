@@ -7,6 +7,9 @@
   const oxide = [[0, "#b47f6e"], [0.31, "#814337"], [0.62, "#592e29"], [1, "#361e1b"]];
   const orange = [[0, "#ffe1a6"], [0.15, "#f5a753"], [0.44, "#db7133"], [0.7, "#b44524"], [1, "#592512"]];
   const yellow = [[0, "#fff0a8"], [0.14, "#f3cc63"], [0.39, "#d29d39"], [0.55, "#e9b943"], [0.79, "#ad711f"], [1, "#704213"]];
+  const brass = [[0, "#e9cb97"], [0.2, "#c79a5a"], [0.44, "#edbd78"], [0.58, "#9d6e3c"], [1, "#573a26"]];
+  const teal = [[0, "#b6dbd3"], [0.2, "#61998e"], [0.49, "#426e65"], [0.63, "#31564f"], [1, "#223731"]];
+  const enamel = [[0, "#eba780"], [0.2, "#b96649"], [0.5, "#91432f"], [0.69, "#763326"], [1, "#4b2720"]];
   const TAU = Math.PI * 2;
 
   const pliersJaw = new Path2D("M -5 -5 L 3 -10 L 18 -9 Q 25 -12 31 -9 Q 45 -10 49 -2 L 43 4 Q 34 9 25 7 L 16 1 L 8 1 L 7 -1 L 4 -1 L 3 1 L -4 0 Z");
@@ -24,6 +27,23 @@
   const jackLift = new Path2D("M -11 -2 L 1 -4 L 26 -2 L 38 -8 L 50 -7 L 52 0 L 29 9 L 6 7 L -12 6 L -14 3 L -5 1 Z");
   const jackHandle = new Path2D("M 31 -6 Q 29 -13 35 -16 Q 42 -19 52 -19 L 150 -24 Q 159 -25 161 -20 L 162 -15 Q 162 -10 154 -9 L 52 -5 Q 42 -5 36 -2 Z");
   const jackCover = new Path2D("M 121 -24 L 157 -26 Q 168 -27 170 -21 L 170 -16 Q 169 -10 162 -8 L 123 -7 Q 117 -7 117 -11 L 117 -21 Q 117 -23 121 -24 Z");
+  const extractorBit = new Path2D("M -5 -2 L 9 -5 L 34 -6 L 43 -3 L 43 4 L 32 6 L 9 5 L -5 2 Z");
+  const extractorShaft = new Path2D("M 36 -5 L 49 -8 L 115 -7 L 128 -3 L 128 4 L 115 7 L 49 8 L 36 5 Z");
+  const extractorHub = new Path2D("M 96 -6 L 104 -12 L 123 -12 L 130 -6 L 130 6 L 122 12 L 104 12 L 96 5 Z");
+  const extractorCrossbar = new Path2D("M -4 -44 Q 0 -48 4 -44 L 4 44 Q 0 48 -4 44 Z");
+  const extractorKnob = new Path2D("M -7 23 L 6 23 Q 9 25 9 31 L 9 41 Q 9 47 4 48 L -3 48 Q -9 47 -9 42 L -9 31 Q -9 26 -7 23 Z");
+  const slideHook = new Path2D("M -10 -4 L 2 -7 L 12 -4 L 24 -7 L 30 -4 L 30 4 L 21 8 L 10 7 L -3 9 L -10 5 L -6 2 L 4 3 L 6 -1 L -8 -1 Z");
+  const slideRod = new Path2D("M 20 -3 L 151 -4 L 156 -1 L 156 2 L 151 4 L 20 4 Z");
+  const slideWeight = new Path2D("M -25 -8 L -19 -13 L -14 -10 L 16 -10 L 20 -13 L 27 -10 L 27 9 L 21 13 L 16 10 L -14 10 L -20 13 L -25 8 Z");
+  const slideStop = new Path2D("M 139 -8 L 147 -14 L 154 -14 L 160 -8 L 160 8 L 154 14 L 147 14 L 139 8 Z");
+  const slideHandle = new Path2D("M 154 -5 L 161 -8 L 183 -8 Q 190 -7 190 -2 L 190 3 Q 189 8 182 8 L 160 8 L 153 5 Z");
+  const hydraulicBase = new Path2D("M -22 36 L -10 29 L 64 28 L 87 33 L 90 42 L 78 50 L -10 51 L -24 45 Z");
+  const hydraulicCylinder = new Path2D("M 29 12 L 35 7 L 61 7 L 67 14 L 68 37 L 60 41 L 34 40 L 27 34 Z");
+  const hydraulicPiston = new Path2D("M 38 -3 L 43 -7 L 56 -7 L 60 -2 L 61 17 L 57 22 L 39 19 Z");
+  const hydraulicFork = new Path2D("M -12 -4 L -4 -7 L 8 -6 L 20 -10 L 41 -12 L 58 -9 L 60 -4 L 52 1 L 26 1 L 16 5 L -11 6 L -14 2 L -5 1 L -1 -1 L -11 -1 Z");
+  const hydraulicPump = new Path2D("M 64 25 L 72 21 L 86 23 L 89 31 L 85 37 L 68 36 L 64 31 Z");
+  const hydraulicLever = new Path2D("M 70 25 L 77 21 L 129 11 L 133 16 L 131 20 L 78 32 L 71 31 Z");
+  const hydraulicLeverGrip = new Path2D("M 117 12 L 148 6 Q 153 5 155 9 L 157 15 Q 157 19 152 20 L 122 26 Q 118 26 117 22 L 115 17 Q 115 14 117 12 Z");
 
   function fillMaterial(ctx, path, top, bottom, colors, outline = "#211e1a") {
     const gradient = ctx.createLinearGradient(0, top, 0, bottom);
@@ -181,11 +201,121 @@
     ctx.restore();
   }
 
+  function extractor(ctx, tension, engaged, angle) {
+    fillMaterial(ctx, extractorBit, -6, 6, forged);
+    const threadOffset = engaged ? angle * 11 : 0;
+    ctx.save();
+    ctx.clip(extractorBit);
+    for (let thread = -3; thread < 48; thread += 5.5) {
+      const x = thread + threadOffset;
+      line(ctx, "#272c27", 1.65, [[x, -7], [x + 5, -0.5], [x + 2.7, 6]]);
+      line(ctx, "#dbd7c1ad", 0.65, [[x + 1.6, -6], [x + 6.5, -0.2], [x + 3.8, 5.8]]);
+    }
+    ctx.restore();
+    fillMaterial(ctx, extractorShaft, -8, 8, chrome);
+    line(ctx, "#f8e8c3b9", 0.9, [[45, -5], [52, -6], [99, -5]]);
+    for (const x of [48, 53, 91, 96]) {
+      line(ctx, "#46453bc0", 1, [[x, -6], [x, 6]]);
+    }
+
+    ctx.save();
+    ctx.translate(112, 0);
+    const twist = engaged ? angle * 3.3 : 0.31;
+    ctx.transform(1, 0, Math.sin(twist) * 0.32, Math.max(0.22, Math.abs(Math.cos(twist))), 0, 0);
+    fillMaterial(ctx, extractorCrossbar, -44, 44, chrome);
+    for (const end of [-1, 1]) {
+      ctx.save();
+      ctx.scale(1, end);
+      fillMaterial(ctx, extractorKnob, 23, 48, brass, "#453224");
+      for (let y = 27; y <= 43; y += 4.1) {
+        line(ctx, "#533a2abf", 1.1, [[-7, y], [6.5, y - 1]]);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    fillMaterial(ctx, extractorHub, -12, 12, brass, "#57402b");
+    line(ctx, "#fff0b792", 0.95, [[100, -7], [105, -10], [119, -10], [125, -6]]);
+    rivet(ctx, 112, -0.5, 5.2);
+  }
+
+  function slide(ctx, tension, engaged) {
+    fillMaterial(ctx, slideHook, -8, 10, forged);
+    fillMaterial(ctx, slideRod, -4, 4, chrome);
+    line(ctx, "#f3ede18e", 0.8, [[27, -2.5], [139, -2.5]]);
+    line(ctx, "#262723a1", 0.7, [[31, 3], [140, 3]]);
+    fillMaterial(ctx, slideHandle, -9, 9, forged);
+    fillMaterial(ctx, slideStop, -14, 14, chrome);
+    line(ctx, "#f7edde99", 0.85, [[142, -7], [147, -12], [153, -12], [157, -7]]);
+    for (let x = 160; x < 185; x += 4.6) {
+      line(ctx, "#262b2bb9", 1.2, [[x, -6], [x + 1.6, 6]]);
+    }
+
+    ctx.save();
+    ctx.translate(engaged ? 56 + tension * 55 : 79, 0);
+    fillMaterial(ctx, slideWeight, -13, 13, teal, "#203932");
+    line(ctx, "#dcf3d8ba", 1.05, [[-23, -7], [-19, -11], [-14, -8], [15, -8], [20, -11], [25, -8]]);
+    line(ctx, "#102f2ab8", 1.15, [[-16, -7], [-16, 7]]);
+    line(ctx, "#102f2ab8", 1.15, [[16, -7], [16, 7]]);
+    for (let x = -10; x <= 10; x += 4) {
+      line(ctx, "#1b3f369e", 0.9, [[x, -5.2], [x + 1.4, 4.2]]);
+    }
+    ctx.restore();
+  }
+
+  function hydraulic(ctx, tension, engaged, angle) {
+    const stroke = engaged ? tension * 15 : 0;
+    fillMaterial(ctx, hydraulicPiston, -7, 22, chrome);
+    if (stroke > 0) {
+      ctx.save();
+      ctx.translate(0, stroke);
+      fillMaterial(ctx, hydraulicPiston, -7, 22, chrome);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(0, stroke);
+    fillMaterial(ctx, hydraulicBase, 28, 51, forged);
+    line(ctx, "#e4d6b895", 1.15, [[-20, 36], [-9, 31], [65, 30], [85, 34]]);
+    line(ctx, "#292a24cb", 1.15, [[-21, 44], [-10, 47], [75, 46], [87, 40]]);
+    rivet(ctx, -7, 39, 4.2);
+    rivet(ctx, 71, 39, 4.2);
+    fillMaterial(ctx, hydraulicCylinder, 7, 40, enamel, "#523024");
+    line(ctx, "#f6c4a1a2", 0.9, [[30, 13], [36, 9], [59, 9], [64, 14]]);
+    line(ctx, "#ebc0a77c", 0.8, [[32, 18], [32, 32], [36, 36]]);
+    line(ctx, "#572e26d7", 1.25, [[64, 17], [65, 32], [61, 36]]);
+    fillMaterial(ctx, hydraulicPump, 21, 38, forged);
+    line(ctx, "#1b201e", 2.7, [[60, 29], [62, 33], [67, 33], [73, 28]]);
+    line(ctx, "#f2b78a9a", 1.85, [[44, 22], [54, 22]]);
+    line(ctx, "#f2b78a70", 0.9, [[44, 25], [52, 25]]);
+
+    ctx.save();
+    ctx.translate(75, 27);
+    ctx.rotate(angle * 0.48 + (engaged ? tension * 0.32 : -0.17));
+    ctx.translate(-75, -27);
+    fillMaterial(ctx, hydraulicLever, 11, 32, chrome);
+    fillMaterial(ctx, hydraulicLeverGrip, 6, 27, enamel, "#502c22");
+    line(ctx, "#f4c19599", 0.8, [[120, 14], [147, 8], [153, 9]]);
+    for (let x = 121; x < 151; x += 5.8) {
+      const y = 16 - (x - 121) * 0.19;
+      line(ctx, "#582f27ce", 1.05, [[x, y], [x + 2, y + 6]]);
+    }
+    rivet(ctx, 75, 27, 4.4);
+    ctx.restore();
+    ctx.restore();
+
+    fillMaterial(ctx, hydraulicFork, -12, 7, chrome);
+    line(ctx, "#fff0cfb1", 0.9, [[-9, -4.5], [0, -5], [13, -5], [24, -9], [42, -10]]);
+    rivet(ctx, 47, -4.5, 4.1);
+  }
+
   const tools = new Map([
     ["pliers", { paint: pliers, length: 176, centerY: 0, angle: -0.48 }],
     ["locking", { paint: locking, length: 186, centerY: 6, angle: -0.52 }],
     ["pry", { paint: pry, length: 199, centerY: -12, angle: -0.53 }],
     ["jack", { paint: jack, length: 198, centerY: 5, angle: -0.40 }],
+    ["extractor", { paint: extractor, length: 139, centerY: 0, angle: -0.55 }],
+    ["slide", { paint: slide, length: 204, centerY: 0, angle: -0.52 }],
+    ["hydraulic", { paint: hydraulic, length: 185, centerY: 24, angle: -0.32 }],
   ]);
 
   function draw(ctx, { id, x, y, mirror = false, angle = 0, tension = 0, engaged = false, blocked = false, scale = 1 }) {
@@ -195,7 +325,8 @@
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(mirror ? -scale : scale, scale);
-    ctx.rotate(id === "jack" ? angle * 0.23 : angle);
+    const onBase = id === "jack" || id === "hydraulic";
+    ctx.rotate(onBase ? angle * 0.23 : angle);
     if (blocked || !engaged) ctx.translate(blocked ? 16 : 9, blocked ? 5 : 4);
     if (!engaged) ctx.globalAlpha *= 0.84;
     ctx.lineCap = "round";
@@ -205,8 +336,9 @@
     shadow.addColorStop(0, "#180f0959");
     shadow.addColorStop(0.7, "#19130f72");
     shadow.addColorStop(1, "#19130f00");
-    disc(ctx, id === "jack" ? 40 : 67, id === "jack" ? 44 : 21,
-      id === "jack" ? 65 : 87, id === "jack" ? 8 : 10, shadow);
+    const baseY = id === "hydraulic" ? 49 + (engaged ? tension * 15 : 0) : 44;
+    disc(ctx, onBase ? 40 : 67, onBase ? baseY : 21,
+      onBase ? 65 : 87, onBase ? 8 : 10, shadow);
 
     tool.paint(ctx, Math.max(0, Math.min(tension, 1)), engaged && !blocked, angle);
     ctx.restore();

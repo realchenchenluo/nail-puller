@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17191a">
-  <meta name="description" content="用四件工具清理五处路面。夹住、撬起、摇松，再一点一点拔出难缠的地钉。">
+  <meta name="description" content="五关教学、十关正式挑战，用七种工具拔出难缠的地钉。">
   <title>拔钉记 · 拔钉解压小游戏</title>
-  <link rel="stylesheet" href="style.css?v=3">
-  <script defer src="tools-art.js?v=3"></script>
-  <script defer src="scene.js?v=3"></script>
-  <script defer src="sound.js?v=3"></script>
-  <script defer src="campaign.js?v=3"></script>
-  <script defer src="game.js?v=3"></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script defer src="tools-art.js?v=4"></script>
+  <script defer src="scene.js?v=4"></script>
+  <script defer src="sound.js?v=4"></script>
+  <script defer src="campaign.js?v=4"></script>
+  <script defer src="game.js?v=4"></script>
 </head>
 <body>
   <header class="topbar">
@@ -35,8 +35,8 @@
       <section class="play" aria-labelledby="level-title">
         <div class="scene-heading">
           <div class="scene-title">
-            <p class="eyebrow">关卡 <b id="level-number">01 / 05</b></p>
-            <h1 id="level-title">路边旧桩</h1>
+            <p class="eyebrow"><b id="level-number">教学 01 / 05</b></p>
+            <h1 id="level-title">路边练习钉</h1>
             <p id="level-objective" class="objective"></p>
           </div>
           <div class="count" aria-label="本关已拔地钉">
@@ -48,6 +48,7 @@
           <div class="stage gravel" id="stage" aria-label="拔钉场景">
             <canvas id="surface" aria-hidden="true"></canvas>
             <div class="targets" id="targets"></div>
+            <span class="twist-guide" id="twist-guide" aria-hidden="true" hidden>↻</span>
             <p id="stage-guide" class="stage-guide" hidden></p>
             <div id="result" class="result" hidden>
               <span class="checkmark" aria-hidden="true">✓</span>
@@ -82,7 +83,7 @@
           <ol id="task-steps" class="task-steps" aria-label="当前地钉的工序" hidden></ol>
           <div class="meters">
             <div class="meter">
-              <label for="looseness">松动程度 <output id="looseness-value">0%</output></label>
+              <label for="looseness"><span id="work-label">松动程度</span> <output id="looseness-value">0%</output></label>
               <progress id="looseness" max="100" value="0"></progress>
             </div>
             <div class="meter effort">
@@ -96,10 +97,19 @@
             <h2 class="panel-label" id="level-list-title">关卡路线</h2>
             <p id="campaign-progress" class="campaign-progress">完成 0 / 5</p>
           </div>
-          <div id="level-list"></div>
+          <div id="level-list">
+            <details class="route-group" id="training-route" open>
+              <summary>教学 <span id="training-progress"></span></summary>
+              <div class="route-list" id="training-list"></div>
+            </details>
+            <details class="route-group" id="challenge-route">
+              <summary>正式闯关 <span id="challenge-progress"></span></summary>
+              <div class="route-list" id="challenge-list"></div>
+            </details>
+          </div>
         </section>
         <p class="keyboard-help">
-          <span aria-hidden="true">⌨</span> <kbd>Tab</kbd> 选钉 <kbd>←</kbd><kbd>→</kbd> 摇松 <kbd>↑</kbd> 上拔 <kbd>↓</kbd> 松手
+          <span aria-hidden="true">⌨</span> <kbd>Tab</kbd> 选钉 <span id="step-keys">← → 摇松 · ↑ 上拔 · ↓ 松手</span> <kbd>Esc</kbd> 松手
         </p>
       </aside>
     </div>

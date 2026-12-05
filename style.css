@@ -226,6 +226,25 @@ h1 {
 .stage.cracked { background-image: url("assets/cracked.webp"); }
 .stage.seam { background-image: url("assets/seam.webp"), url("assets/cracked.webp"); }
 .stage.depot { background-image: url("assets/depot.webp"), url("assets/patch.webp"); }
+.stage.timber, .swatch.timber { background-image: url("assets/timber.webp"); }
+.stage.tile, .swatch.tile { background-image: url("assets/tile.webp"); }
+.stage.track, .swatch.track { background-image: url("assets/track.webp"); }
+.twist-guide {
+  position: absolute;
+  z-index: 1;
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: start end;
+  border: 1px dashed #f2af6b;
+  border-radius: 50%;
+  color: #ffe0a9;
+  text-shadow: 0 1px 3px #171718;
+  font-size: 23px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
 .stage::before {
   content: "";
   position: absolute;
@@ -549,6 +568,10 @@ h1 {
 
 .campaign-progress { color: #bcb3a9; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #level-list { display: grid; gap: 6px; }
+.route-group { border: 1px solid #393a38; border-radius: 7px; padding: 0 7px; min-width: 0; }
+.route-group summary { padding: 8px 3px; cursor: pointer; color: #e8d8c5; font-size: 12px; }
+.route-group summary span { float: right; color: #bcb3a9; font-variant-numeric: tabular-nums; }
+.route-list { display: grid; gap: 6px; padding-bottom: 7px; }
 .level-button {
   min-width: 0;
   min-height: 46px;

@@ -1,6 +1,15 @@
 (() => {
   "use strict";
 
+  const rock = (tool, resistance, name = "左右摇松") => ({ tool, action: "rock", resistance, name });
+  const pull = (tool, target, limit, name = "分段上拔", extra = {}) => ({ tool, action: "pull", target, limit, name, ...extra });
+  const pry = (target, limit, name = "下压撬起钉帽", extra = {}) => ({ tool: "pry", action: "lever", target, limit, name, ...extra });
+  const turn = (target, turns, name = "顺时针旋出断钉") => ({ tool: "extractor", action: "twist", target, turns, name });
+  const hit = (target, stroke, lift, name = "冲拔锈住的钉杆") => ({ tool: "slide", action: "snap", target, stroke, lift, name });
+  const pump = (target, lift, pumps, name = "来回泵压顶升", extra = {}) => ({ tool: "hydraulic", action: "pump", target, lift, pumps, name, ...extra });
+  const nail = (kind, x, y, size, name, note, steps, exposed) =>
+    [kind, x, y, size, 0, steps.at(-1).target, name, note, steps, exposed];
+
   window.NailCampaign = [
     {
       title: "路边练习钉", material: "砂石路面", skin: "gravel", tool: "pliers",
@@ -51,6 +60,116 @@
         { tool: "jack", action: "pull", name: "拉起第一层套筒", target: 83, limit: 37 },
         { tool: "locking", action: "rock", name: "摇松内层套筒", resistance: 231 },
         { tool: "jack", action: "pull", name: "分段拔出地栓", target: 140, limit: 35 },
+      ],
+    },
+    {
+      title: "旧木台", material: "木板拼缝", skin: "timber", tool: "pry",
+      objective: "从下压撬柄开始，先抬起钉帽，再换钢丝钳保护木料。",
+      nails: [
+        nail("flush", .46, .55, 1.32, "沉头木钉", "钉帽压进木纹，只能从底下撬开。", [
+          pry(20, 44), rock("pliers", 92, "摇开两侧木纤维"), pull("pliers", 56, 57),
+        ]),
+        nail("round", .74, .7, 1.03, "细线钉", "露头细，适合用钢丝钳。", [
+          rock("pliers", 115), pull("pliers", 50, 55),
+        ]),
+      ],
+    },
+    {
+      title: "瓷砖过道", material: "旧釉面砖", skin: "tile", tool: "pry",
+      objective: "薄砖边只能小幅撬动，抬起后用大力钳短拉。",
+      nails: [
+        nail("flush", .49, .57, 1.27, "砖缝扁钉", "钉帽靠着瓷砖边，注意较窄的红区。", [
+          pry(22, 27, "贴着砖缝轻撬"), pull("locking", 77, 31, "锁口后多次短拉"),
+        ]),
+        nail("bent", .23, .73, 1.1, "斜边钉", "歪钉受力容易滑开。", [
+          rock("locking", 170, "锁紧歪钉并摇松"), pull("locking", 80, 36),
+        ]),
+      ],
+    },
+    {
+      title: "废弃接线盒", material: "凹陷水泥", skin: "patch", tool: "extractor",
+      objective: "解锁螺纹取出器，绕钉头顺时针划圈，旋出断在孔里的钉。",
+      nails: [
+        nail("bolt", .48, .53, 1.32, "断头钢杆", "钳子夹不到露头，取出器能咬住内孔。", [
+          turn(42, 1.25), pull("locking", 81, 39, "夹住露出的钉杆"),
+        ], 6),
+      ],
+    },
+    {
+      title: "雨后斜坡", material: "坡面混凝土", skin: "seam", tool: "locking",
+      objective: "把斜钉摇松后沿竖直方向上拔，拖得太偏会打滑。",
+      nails: [
+        nail("bent", .46, .55, 1.3, "偏斜地钉", "侧向力会把钉杆压回缝里。", [
+          rock("locking", 211), pull("locking", 97, 39, "沿竖直方向短拉", { alignment: 14 }),
+        ]),
+        nail("bolt", .75, .69, 1.07, "坡脚地栓", "沉得深，要用拔钉器顶直。", [
+          pull("jack", 112, 36, "对准钉杆短拉", { alignment: 12 }),
+        ]),
+      ],
+    },
+    {
+      title: "检修轨道", material: "磨损地坪", skin: "track", tool: "slide",
+      objective: "解锁滑锤，拉满行程才会撞击。每次撞击后松手再来。",
+      nails: [
+        nail("bolt", .48, .55, 1.36, "轨枕锈销", "锈层卡得太紧，需要连续几次冲击。", [
+          hit(54, 46, 19), pull("jack", 104, 36, "上提松脱的轨枕销"),
+        ]),
+        nail("bolt", .24, .72, 1.02, "侧边定位销", "销杆可以直接冲拔。", [
+          hit(76, 48, 22, "多次拉满滑锤行程"),
+        ]),
+      ],
+    },
+    {
+      title: "双套筒地脚", material: "嵌入式底板", skin: "depot", tool: "extractor",
+      objective: "先旋出内螺杆，再锁住外套筒，最后沿轴线逐段上拔。",
+      nails: [
+        nail("anchor", .49, .56, 1.46, "双套筒地栓", "内杆和外套筒各自咬死，得分开处理。", [
+          turn(30, 1.7, "旋退内螺杆"), rock("locking", 235, "摇松外套筒"),
+          pull("jack", 126, 35, "短拉拔出双套筒", { alignment: 15 }),
+        ], 11),
+      ],
+    },
+    {
+      title: "模具车间", material: "重型地坪", skin: "track", tool: "hydraulic",
+      objective: "解锁液压拔桩器，下压并回位才能顶升。油压进红区前松手泄压。",
+      nails: [
+        nail("anchor", .5, .55, 1.55, "模具地脚桩", "一次次泵压才能抬动这颗深埋地桩。", [
+          pump(112, 19, 3, "下压回位，分次顶升"),
+        ]),
+      ],
+    },
+    {
+      title: "受困井盖", material: "铸铁盖板", skin: "depot", tool: "pry",
+      objective: "井盖两侧互相顶住。先把两侧钉帽都撬起，再分别拔出。",
+      nails: [
+        nail("anchor", .34, .54, 1.28, "左侧盖板销", "右侧钉帽抬起后，左侧才能顶升。", [
+          pry(19, 34, "抬起左侧钉帽"), pump(96, 17, 2, "分次顶升左销", { needs: 1 }),
+        ], 10),
+        nail("anchor", .68, .66, 1.28, "右侧盖板销", "左侧钉帽抬起后，右侧才能冲拔。", [
+          pry(19, 34, "抬起右侧钉帽"), { ...hit(91, 52, 18, "冲拔右侧盖板销"), needs: 0 },
+        ], 10),
+      ],
+    },
+    {
+      title: "铆接桥板", material: "风化桥板", skin: "depot", tool: "extractor",
+      objective: "旋松锁芯、冲击拆铆，再把套筒顶出。压杆每两次就要泄压。",
+      nails: [
+        nail("anchor", .5, .58, 1.52, "铆接锁销", "里面有螺纹锁芯，外圈还有两道锈箍。", [
+          turn(29, 1.85, "旋松内侧锁芯"), hit(68, 55, 14, "逐次冲开两道锈箍"),
+          pump(135, 16, 2, "顶出铆接套筒"),
+        ], 10),
+      ],
+    },
+    {
+      title: "重型总装台", material: "总装基座", skin: "track", tool: "pry",
+      objective: "同一颗复合地桩考验七件工具，从小心开口到最后分次顶升。",
+      nails: [
+        nail("anchor", .49, .6, 1.62, "复合地桩", "每层有不同的卡点，按工序处理。", [
+          pry(16, 28, "轻撬底部开口"), rock("pliers", 205, "摇碎细钉外圈锈壳"),
+          turn(46, 2, "旋出断头锁芯"), pull("locking", 68, 29, "锁住接头短提", { alignment: 12 }),
+          hit(106, 57, 13, "冲开深层锈箍"), pull("jack", 130, 31, "对准轴线提起套筒", { alignment: 11 }),
+          pump(183, 13, 2, "泄压换段，顶出主桩"),
+        ], 8),
       ],
     },
   ];
