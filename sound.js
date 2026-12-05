@@ -2,12 +2,19 @@
   "use strict";
 
   const outputLevel = 0.65;
+  const tools = new Map([
+    ["pliers", { pitch: 1, weight: 1, scrape: 1, ratchet: [] }],
+    ["locking", { pitch: 1.34, weight: 1.12, scrape: 0.86, ratchet: [0.038] }],
+    ["pry", { pitch: 0.65, weight: 0.83, scrape: 1.55, ratchet: [] }],
+    ["jack", { pitch: 0.77, weight: 1.42, scrape: 1.23, ratchet: [0.036, 0.077] }],
+  ]);
   let enabled = false;
   let context;
   let master;
   let noise;
   let resuming = false;
   let lastCreak = -Infinity;
+  let lastJam = -Infinity;
 
   function unlock() {
     if (!enabled) return;
@@ -98,40 +105,60 @@
     return enabled && context && (context.state === "running" || resuming);
   }
 
-  function grip() {
+  function grip(tool = "pliers") {
     if (!ready()) return;
     const at = context.currentTime;
-    grit(at, 0.065, 3400, 1150, 1.25, 0.115);
-    tone(at, 0.065, 760, 610, 0.032, "triangle");
-    grit(at + 0.021, 0.08, 980, 510, 1.2, 0.075);
+    const { pitch, weight, scrape, ratchet } = tools.get(tool) ?? tools.get("pliers");
+    grit(at, 0.065 * scrape, 3400 * pitch, 1150 * pitch, 1.25, 0.115);
+    tone(at, 0.065, 760 * pitch, 610 * pitch, 0.032 * weight, "triangle");
+    grit(at + 0.021, 0.08 * scrape, 980 * pitch, 510 * pitch, 1.2, 0.075 * weight);
+    for (const delay of ratchet) {
+      grit(at + delay, 0.036, 3200 * pitch, 1720 * pitch, 2.3, 0.1);
+      tone(at + delay, 0.043, 1480 * pitch, 1320 * pitch, 0.032, "triangle");
+    }
   }
 
-  function creak(intensity) {
+  function creak(intensity, tool = "pliers") {
     if (!ready()) return;
     const at = context.currentTime;
     if (at - lastCreak < 0.085) return;
     const force = Math.min(1, Math.max(0, Number(intensity) || 0));
     if (force === 0) return;
     lastCreak = at;
-    const pitch = 510 + force * 1050 + Math.random() * 320;
-    grit(at, 0.09 + force * 0.06, pitch, pitch * 0.54, 2 + force * 4, 0.027 + force * 0.095, 0.012);
-    tone(at, 0.085, pitch * 0.58, pitch * 0.43, 0.008 + force * 0.021, "triangle");
+    const { pitch, weight, scrape } = tools.get(tool) ?? tools.get("pliers");
+    const frequency = (510 + force * 1050 + Math.random() * 320) * pitch;
+    const duration = (0.09 + force * 0.06) * scrape;
+    grit(at, duration, frequency, frequency * 0.54, 2 + force * 4, 0.027 + force * 0.095, 0.012);
+    tone(at, 0.085, frequency * 0.58, frequency * 0.43, (0.008 + force * 0.021) * weight, "triangle");
   }
 
-  function slip() {
+  function slip(tool = "pliers") {
     if (!ready()) return;
     const at = context.currentTime;
-    grit(at, 0.155, 2320, 280, 1.8, 0.15, 0.009);
-    tone(at + 0.019, 0.104, 210, 89, 0.071, "triangle");
+    const { pitch, weight, scrape } = tools.get(tool) ?? tools.get("pliers");
+    grit(at, 0.155 * scrape, 2320 * pitch, 280 * pitch, 1.8, 0.15, 0.009);
+    tone(at + 0.019, 0.104, 210 / weight, 89 / weight, 0.071 * weight, "triangle");
   }
 
-  function release() {
+  function jam(tool = "pliers") {
     if (!ready()) return;
     const at = context.currentTime;
-    tone(at, 0.13, 167, 53, 0.26);
-    grit(at, 0.185, 1800, 380, 0.8, 0.27);
-    tone(at + 0.066, 0.19, 1190, 1050, 0.04, "triangle");
-    grit(at + 0.086, 0.095, 2800, 1450, 2.2, 0.082);
+    if (at - lastJam < 0.16) return;
+    lastJam = at;
+    const { pitch, weight, scrape } = tools.get(tool) ?? tools.get("pliers");
+    tone(at, 0.115, 143 / weight, 71 / weight, 0.12 * weight, "triangle");
+    grit(at, 0.055, 1100 * pitch, 530 * pitch, 1.2, 0.22);
+    grit(at + 0.048, 0.108 * scrape, 1510 * pitch, 740 * pitch, 2.7, 0.1, 0.009);
+  }
+
+  function release(tool = "pliers") {
+    if (!ready()) return;
+    const at = context.currentTime;
+    const { pitch, weight, scrape } = tools.get(tool) ?? tools.get("pliers");
+    tone(at, 0.13, 167 / weight, 53 / weight, 0.26 * weight);
+    grit(at, 0.185 * scrape, 1800 * pitch, 380 * pitch, 0.8, 0.27);
+    tone(at + 0.066, 0.19, 1190 * pitch, 1050 * pitch, 0.04, "triangle");
+    grit(at + 0.086, 0.095, 2800 * pitch, 1450 * pitch, 2.2, 0.082);
   }
 
   function win() {
@@ -142,5 +169,5 @@
     });
   }
 
-  window.NailSound = { setEnabled, unlock, grip, creak, slip, release, win };
+  window.NailSound = { setEnabled, unlock, grip, creak, slip, jam, release, win };
 })();

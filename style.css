@@ -67,8 +67,21 @@ h1 { font-size: clamp(34px, 5vw, 52px); letter-spacing: .035em; line-height: 1.1
 @keyframes radar { 0% { opacity: .7; transform: scale(.83); } 75%, 100% { opacity: 0; transform: scale(1.44); } }
 .feedback { display: flex; align-items: center; min-height: 54px; gap: 11px; padding: 10px 15px; border-top: 1px solid #504333; color: #eee2d3; font-size: 13px; }
 .feedback-dot { flex: 0 0 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 11px #f1ac6c55; }
-.controls { display: flex; flex-wrap: wrap; gap: 10px 14px; padding-top: 17px; color: var(--muted); font-size: 12px; }
-.controls [aria-hidden] { color: var(--accent); }
+.feedback p { flex: 1; }
+.force { display: flex; align-items: center; gap: 7px; flex-shrink: 0; color: #d9c7b3; font-size: 11px; }
+.force-track { --fill: 0%; position: relative; display: block; width: 100px; height: 7px; border-radius: 3px; overflow: hidden; background: linear-gradient(90deg, #514334 0 83%, #722f29 83%); }
+.force-track i { display: block; width: var(--fill); height: 100%; border-radius: 3px; background: #f2aa65; }
+.force-track[data-danger="true"] i { background: #ff806c; }
+.force-track::after { content: ""; position: absolute; top: 0; bottom: 0; left: 83%; border-left: 1px solid #f3d3a780; }
+.toolbox { display: grid; gap: 9px; padding-top: 15px; }
+.tool-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.tool-button { min-width: 0; min-height: 60px; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 7px; align-items: center; text-align: left; padding: 6px 8px; border-radius: 8px; border: 1px solid #3c352c; background: #27231e; }
+.tool-button:hover { border-color: #98714b; }
+.tool-button[aria-pressed="true"] { border-color: #bf8550; background: #39291d; }
+.tool-button canvas { display: block; width: 40px; height: 32px; }
+.tool-name, .tool-detail { display: block; }
+.tool-name { font-size: 13px; font-weight: 720; }
+.tool-detail { margin-top: 2px; color: var(--muted); font-size: 11px; line-height: 1.35; }
 
 .sidebar { display: grid; align-content: start; gap: 15px; padding-top: 110px; }
 .panel { padding: 18px; border-radius: 13px; border: 1px solid var(--line); background: var(--panel); }
@@ -78,6 +91,7 @@ h1 { font-size: clamp(34px, 5vw, 52px); letter-spacing: .035em; line-height: 1.1
 .crosshair::after { transform: rotate(90deg); }
 .inspection h2 { margin: 12px 0 5px; font-size: 23px; line-height: 1.3; }
 .nail-note { color: var(--muted); font-size: 12px; min-height: 19px; }
+.tool-match { margin-top: 7px; color: #f1bd85; font-size: 12px; line-height: 1.5; }
 .meters { display: grid; gap: 15px; margin-top: 18px; }
 .meter label { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #d4ccbe; margin-bottom: 6px; }
 .meter output { color: var(--accent); font: 12px ui-monospace, monospace; }
@@ -114,6 +128,7 @@ kbd { margin: 0 2px; color: #d8c9b7; border: 1px solid #4a3e31; border-radius: 3
   .topbar-inner, .shell { width: calc(100% - 42px); }
   .layout { grid-template-columns: minmax(0, 1fr) 260px; gap: 15px; }
   .panel { padding: 14px; }
+  .tool-button { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; text-align: center; }
 }
 @media (max-width: 680px) {
   .topbar-inner, .shell { width: calc(100% - 28px); }
@@ -122,8 +137,13 @@ kbd { margin: 0 2px; color: #d8c9b7; border: 1px solid #4a3e31; border-radius: 3
   .layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .scene-heading { min-height: auto; padding-bottom: 14px; }
   .sidebar { padding-top: 0; gap: 12px; }
-  .stage { height: clamp(310px, 46dvh, 460px); }
-  .controls { gap: 10px; padding-top: 12px; }
+  .stage { height: clamp(292px, 42dvh, 460px); }
+  .feedback { gap: 7px; padding-inline: 10px; }
+  .force { gap: 4px; }
+  .force-track { width: clamp(37px, 14vw, 70px); }
+  .tool-button { padding: 5px 3px; }
+  .tool-name { font-size: 12px; }
+  .tool-detail { font-size: 10px; }
   .meters { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {

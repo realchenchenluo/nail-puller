@@ -6,10 +6,11 @@
   <meta name="theme-color" content="#171613">
   <meta name="description" content="夹住地钉，左右摇松，再往上一提。一个用鼠标或手指玩的解压网页游戏。">
   <title>拔钉记 · 拔钉解压小游戏</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="scene.js"></script>
-  <script defer src="sound.js"></script>
-  <script defer src="game.js"></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="tools-art.js?v=2"></script>
+  <script defer src="scene.js?v=2"></script>
+  <script defer src="sound.js?v=2"></script>
+  <script defer src="game.js?v=2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -45,17 +46,23 @@
           <div class="feedback">
             <span class="feedback-dot" aria-hidden="true"></span>
             <p id="hint" role="status">按住有标记的钉头，试着左右摇动。</p>
+            <div class="force">
+              <span id="force-label">拉力</span>
+              <span class="force-track" id="force" role="meter" aria-labelledby="force-label" aria-valuemin="0" aria-valuemax="120" aria-valuenow="0"><i></i></span>
+            </div>
           </div>
         </div>
-        <div class="controls">
-          <span>按住钉头</span><span aria-hidden="true">→</span><span>左右摇松</span><span aria-hidden="true">→</span><span>向上拔出</span>
-        </div>
+        <section class="toolbox" aria-labelledby="tools-title">
+          <h2 class="panel-label" id="tools-title">工具台</h2>
+          <div class="tool-list" id="tool-list"></div>
+        </section>
       </section>
       <aside class="sidebar" aria-label="拔钉状态和地点">
         <section class="panel inspection" aria-labelledby="nail-title">
           <p class="panel-label"><span class="crosshair" aria-hidden="true"></span> 当前地钉</p>
           <h2 id="nail-title">圆头锈钉</h2>
           <p class="nail-note" id="nail-note">钉得不深，先练练手。</p>
+          <p class="tool-match" id="tool-match"></p>
           <div class="meters">
             <div class="meter">
               <label for="looseness">松动程度 <output id="looseness-value">0%</output></label>
@@ -71,7 +78,7 @@
           <h2 class="panel-label" id="level-list-title">清理地点</h2>
           <div id="level-list"></div>
         </section>
-        <p class="keyboard-help"><span aria-hidden="true">⌨</span> 键盘 <kbd>Tab</kbd> 选钉 <kbd>←</kbd><kbd>→</kbd> 摇松 <kbd>↑</kbd> 上拔</p>
+        <p class="keyboard-help"><span aria-hidden="true">⌨</span> <kbd>Tab</kbd> 选钉 <kbd>←</kbd><kbd>→</kbd> 摇松 <kbd>↑</kbd> 上拔 <kbd>↓</kbd> 松手</p>
       </aside>
     </div>
   </main>
